@@ -6,4 +6,5 @@ import "./styles/simulation.css";
 import "./styles/designer.css";
 import "./styles/control-room.css";
 import "./styles/what-if.css";
+import "./styles/reports.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);
