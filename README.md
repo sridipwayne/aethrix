@@ -4,9 +4,9 @@
 
 AETHRIX is a cascading failure simulation and infrastructure resilience analysis platform. Day 3 adds an interactive infrastructure designer backed by the deterministic NetworkX dependency graph engine and FastAPI.
 
-## Day 3 status
+## Product status
 
-Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation history, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, a live failure-propagation control room, and a what-if laboratory with explainable interventions and scenario comparison. Recovery algorithms, durable database persistence, and reporting remain future milestones.
+Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation history, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, a live failure-propagation control room, a what-if laboratory with explainable interventions and scenario comparison, reproducible PDF/CSV reporting, and graph/simulation analytics. Recovery algorithms and durable database persistence remain explicit limitations.
 
 ## Day 3 infrastructure designer
 
@@ -32,6 +32,12 @@ Impact metrics are calculated from final statuses: impacted nodes are degraded p
 - `DELETE /api/v1/network/nodes/{node_id}` removes a component and connected edges.
 - `POST /api/v1/network/edges` creates a directional dependency.
 - `DELETE /api/v1/network/edges/{source}/{target}` removes a dependency.
+- `GET /api/v1/simulations/{simulation_id}/report/pdf` downloads a simulation PDF report.
+- `GET /api/v1/simulations/{simulation_id}/report/csv` downloads event and metric CSV data.
+- `GET /api/v1/scenarios/{scenario_id}/report/pdf` downloads a comparison PDF after both variants run.
+- `GET /api/v1/scenarios/{scenario_id}/report/csv` downloads comparison CSV data.
+- `GET /api/v1/analytics/network` returns category, status, connectivity, criticality, and centrality metrics.
+- `GET /api/v1/simulations/{simulation_id}/analytics` returns stored simulation analysis.
 
 ## Day 4 simulation control room
 

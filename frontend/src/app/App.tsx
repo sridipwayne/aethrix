@@ -4,6 +4,7 @@ import SimulationPanel from "../features/simulation/SimulationPanel";
 import InfrastructureDesigner from "../features/network/InfrastructureDesigner";
 import SimulationControlRoom from "../features/simulation/SimulationControlRoom";
 import WhatIfLaboratory from "../features/scenarios/WhatIfLaboratory";
+import ReportsView from "../features/reports/ReportsView";
 import { dashboardApi } from "../services/api";
 import type { ActivityEvent, DashboardSummary } from "../types/dashboard";
 
@@ -18,7 +19,7 @@ export default function App() {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [page, setPage] = useState<"overview" | "designer" | "control-room" | "what-if">("overview");
+  const [page, setPage] = useState<"overview" | "designer" | "control-room" | "what-if" | "reports">("overview");
   useEffect(() => { Promise.all([dashboardApi.summary(), dashboardApi.activity()]).then(([nextSummary, activity]) => { setSummary(nextSummary); setEvents(activity.events); }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Unable to reach the AETHRIX API.")); }, []);
   const loading = !summary && !error;
   const health = summary?.network_health ?? 0;

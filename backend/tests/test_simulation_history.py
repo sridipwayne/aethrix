@@ -6,7 +6,9 @@ client = TestClient(app)
 
 
 def simulation_request() -> dict:
-    return {"nodes": [{"id": "source", "name": "Source", "category": "Power", "criticality": 10, "vulnerability_threshold": 0.5}, {"id": "dependent", "name": "Dependent", "category": "Healthcare", "criticality": 8, "vulnerability_threshold": 0.5}], "edges": [{"source": "source", "target": "dependent", "dependency_strength": 1.0}], "initial_failure_node_ids": ["source"]}
+    return {"nodes": [{"id": "source", "name": "Source", "category": "Power", "criticality": 10, "vulnerability_threshold": 0.5},
+                       {"id": "dependent", "name": "Dependent", "category": "Healthcare", "criticality": 8, "vulnerability_threshold": 0.5}],
+                         "edges": [{"source": "source", "target": "dependent", "dependency_strength": 1.0}], "initial_failure_node_ids": ["source"]}
 
 
 def test_post_simulation_and_retrieve_history() -> None:

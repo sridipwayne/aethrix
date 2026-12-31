@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import Response
 import networkx as nx
 
 from backend.app.engine.graph_builder import GraphValidationError, build_graph, validate_network
@@ -10,6 +11,7 @@ from backend.app.services.dashboard import get_activity, get_summary
 from backend.app.services.network import network_store
 from backend.app.services.simulations import simulation_store
 from backend.app.services.scenarios import scenario_store
+from backend.app.services.reporting import comparison_csv, comparison_pdf, network_analytics, simulation_analytics, simulation_csv, simulation_pdf
 
 router = APIRouter()
 
@@ -143,6 +145,38 @@ def get_simulation_results(simulation_id: str) -> SimulationResponse:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
 
 
+@router.get("/simulations/{simulation_id}/analytics", tags=["analytics"])
+def get_simulation_analytics(simulation_id: str) -> dict:
+    try:
+        result = simulation_store.get(simulation_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
+    return simulation_analytics(result, network_store.get())
+
+
+@router.get("/simulations/{simulation_id}/report/csv", tags=["reports"])
+def get_simulation_csv(simulation_id: str) -> Response:
+    try:
+        result = simulation_store.get(simulation_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
+    return Response(content=simulation_csv(result), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="aethrix-{simulation_id}.csv"'})
+
+
+@router.get("/simulations/{simulation_id}/report/pdf", tags=["reports"])
+def get_simulation_pdf(simulation_id: str) -> Response:
+    try:
+        result = simulation_store.get(simulation_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
+    return Response(content=simulation_pdf(result, network_store.get()), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="aethrix-{simulation_id}.pdf"'})
+
+
+@router.get("/analytics/network", tags=["analytics"])
+def get_network_analytics() -> dict:
+    return network_analytics(network_store.get())
+
+
 @router.post("/scenarios", response_model=ScenarioResponse, status_code=status.HTTP_201_CREATED, tags=["scenarios"])
 def create_scenario(request: ScenarioCreate) -> ScenarioResponse:
     try:
@@ -217,5 +251,39 @@ def compare_scenarios(request: ScenarioCompareRequest) -> ScenarioComparisonResp
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Execution not found: {exc.args[0]}") from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/scenarios/{scenario_id}/report/pdf", tags=["reports"])
+def get_scenario_pdf(scenario_id: str) -> Response:
+    try:
+        scenario = scenario_store.get(scenario_id)
+        executions = [scenario_store.get_execution(item.execution_id) for item in scenario.executions]
+        baseline = next((item for item in executions if item.variant == "baseline"), None)
+        intervention = next((item for item in executions if item.variant == "intervention"), None)
+        if baseline is None or intervention is None:
+            raise ValueError("A scenario comparison report requires completed baseline and intervention executions")
+        comparison = scenario_store.compare(baseline.execution_id, intervention.execution_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    return Response(content=comparison_pdf(comparison), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="aethrix-{scenario_id}-comparison.pdf"'})
+
+
+@router.get("/scenarios/{scenario_id}/report/csv", tags=["reports"])
+def get_scenario_csv(scenario_id: str) -> Response:
+    try:
+        scenario = scenario_store.get(scenario_id)
+        executions = [scenario_store.get_execution(item.execution_id) for item in scenario.executions]
+        baseline = next((item for item in executions if item.variant == "baseline"), None)
+        intervention = next((item for item in executions if item.variant == "intervention"), None)
+        if baseline is None or intervention is None:
+            raise ValueError("A scenario comparison export requires completed baseline and intervention executions")
+        comparison = scenario_store.compare(baseline.execution_id, intervention.execution_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    return Response(content=comparison_csv(comparison), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="aethrix-{scenario_id}-comparison.csv"'})
 
 

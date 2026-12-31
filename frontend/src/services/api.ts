@@ -1,5 +1,5 @@
 import type { ActivityResponse, DashboardSummary } from "../types/dashboard";
-import type { InfrastructureNodeUpdate, NetworkDefinition, SimulationResult } from "../types/simulation";
+import type { InfrastructureNodeUpdate, NetworkDefinition, SimulationHistoryItem, SimulationResult } from "../types/simulation";
 import type { Intervention, Scenario, ScenarioComparison, ScenarioExecution } from "../types/scenario";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1";
 async function get<T>(path: string): Promise<T> { const response = await fetch(`${API_URL}${path}`); if (!response.ok) throw new Error(`AETHRIX API returned ${response.status}`); return response.json() as Promise<T>; }
@@ -16,7 +16,12 @@ export const simulationApi = {
   run: (network: NetworkDefinition, initialFailureNodeIds: string[]) => post<SimulationResult>("/simulations", { ...network, initial_failure_node_ids: initialFailureNodeIds }),
   get: (simulationId: string) => get<SimulationResult>(`/simulations/${encodeURIComponent(simulationId)}`),
   events: (simulationId: string) => get<SimulationResult["events"]>(`/simulations/${encodeURIComponent(simulationId)}/events`),
+  history: () => get<{ simulations: SimulationHistoryItem[] }>("/simulations"),
 };
+
+export const analyticsApi = { network: () => get<{ total_nodes: number; total_edges: number; critical_components: string[]; centrality: Array<{ node_id: string; betweenness_centrality: number }> }>("/analytics/network") };
+async function download(path: string, fallbackName: string) { const response = await fetch(`${API_URL}${path}`); if (!response.ok) throw new Error(`AETHRIX API returned ${response.status}`); const blob = await response.blob(); const filename = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? fallbackName; const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url); }
+export const reportApi = { downloadSimulation: (simulationId: string, format: "pdf" | "csv") => download(`/simulations/${encodeURIComponent(simulationId)}/report/${format}`, `aethrix-${simulationId}.${format}`) };
 
 export const networkApi = {
   get: () => get<NetworkDefinition>("/network"),
