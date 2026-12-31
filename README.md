@@ -6,7 +6,7 @@ AETHRIX is a cascading failure simulation and infrastructure resilience analysis
 
 ## Day 3 status
 
-Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation endpoints, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, and tests. Recovery algorithms, durable database persistence, and reporting remain future milestones.
+Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation history, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, a live failure-propagation control room, and tests. Recovery algorithms, durable database persistence, and reporting remain future milestones.
 
 ## Day 3 infrastructure designer
 
@@ -32,6 +32,20 @@ Impact metrics are calculated from final statuses: impacted nodes are degraded p
 - `DELETE /api/v1/network/nodes/{node_id}` removes a component and connected edges.
 - `POST /api/v1/network/edges` creates a directional dependency.
 - `DELETE /api/v1/network/edges/{source}/{target}` removes a dependency.
+
+## Day 4 simulation control room
+
+Open **Simulation Control Room** from the sidebar to run the Day 2 engine against the current Day 3 network. Select an initial failure, start the backend simulation, and use pause, resume, step, and reset to replay the exact returned event sequence. Cytoscape node states update only from backend events. Playback time is a frontend visualization metric and is clearly separate from backend execution.
+
+Simulation snapshots are isolated from the source network and are available through:
+
+- `POST /api/v1/simulations`
+- `GET /api/v1/simulations`
+- `GET /api/v1/simulations/{simulation_id}`
+- `GET /api/v1/simulations/{simulation_id}/events`
+- `GET /api/v1/simulations/{simulation_id}/results`
+
+The control room does not expose severity, recovery, or protection controls because those capabilities do not exist in the Day 2 engine. Simulation history is process-local until the planned durable persistence milestone.
 
 ## Technology
 

@@ -2,12 +2,12 @@ from fastapi import APIRouter, HTTPException, status
 import networkx as nx
 
 from backend.app.engine.graph_builder import GraphValidationError, build_graph, validate_network
-from backend.app.engine.simulation import run_simulation
 from backend.app.schemas.dashboard import ActivityResponse, DashboardSummary
 from backend.app.schemas.network import DependencyEdge, InfrastructureNode, InfrastructureNodeUpdate, NetworkDefinition, NetworkValidationResponse, NodeDetails
-from backend.app.schemas.simulation import SimulationRequest, SimulationResponse
+from backend.app.schemas.simulation import SimulationEvent, SimulationHistoryResponse, SimulationRequest, SimulationResponse
 from backend.app.services.dashboard import get_activity, get_summary
 from backend.app.services.network import network_store
+from backend.app.services.simulations import simulation_store
 
 router = APIRouter()
 
@@ -97,11 +97,47 @@ def validate_network_endpoint(network: NetworkDefinition) -> NetworkValidationRe
 @router.post("/simulations/run", response_model=SimulationResponse, status_code=status.HTTP_200_OK, tags=["simulations"])
 def run_simulation_endpoint(request: SimulationRequest) -> SimulationResponse:
     try:
-        return run_simulation(request)
+        return simulation_store.run(request)
     except (GraphValidationError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/simulations", response_model=SimulationResponse, status_code=status.HTTP_201_CREATED, tags=["simulations"])
+def create_simulation(request: SimulationRequest) -> SimulationResponse:
+    try:
+        return simulation_store.run(request)
+    except (GraphValidationError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/simulations", response_model=SimulationHistoryResponse, tags=["simulations"])
+def list_simulations() -> SimulationHistoryResponse:
+    return simulation_store.list()
 
 
 @router.get("/simulations/example-network", response_model=NetworkDefinition, tags=["simulations"])
 def example_network() -> NetworkDefinition:
     return network_store.get()
+
+
+@router.get("/simulations/{simulation_id}", response_model=SimulationResponse, tags=["simulations"])
+def get_simulation(simulation_id: str) -> SimulationResponse:
+    try:
+        return simulation_store.get(simulation_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
+
+@router.get("/simulations/{simulation_id}/events", response_model=list[SimulationEvent], tags=["simulations"])
+def get_simulation_events(simulation_id: str) -> list[SimulationEvent]:
+    try:
+        return simulation_store.get(simulation_id).events
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
+@router.get("/simulations/{simulation_id}/results", response_model=SimulationResponse, tags=["simulations"])
+def get_simulation_results(simulation_id: str) -> SimulationResponse:
+    try:
+        return simulation_store.get(simulation_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
+
+

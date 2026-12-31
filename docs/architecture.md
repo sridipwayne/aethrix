@@ -7,7 +7,10 @@ flowchart LR
   API --> STORE[Network CRUD store]
   UI -->|Cytoscape graph workspace| DESIGNER[Infrastructure Designer]
   DESIGNER --> API
+  UI -->|event playback| CONTROL[Simulation Control Room]
+  CONTROL --> API
   API --> SIM[Simulation service]
+  API --> HISTORY[Simulation history store]
   SIM --> BUILDER[Graph builder and validator]
   BUILDER --> GRAPH[(Request-local NetworkX DiGraph)]
   GRAPH --> PROP[Round-based propagation]
@@ -16,7 +19,7 @@ flowchart LR
   SIM -. future .-> DB[(SQLite / SQLAlchemy)]
 ```
 
-The frontend owns presentation and request state. The API owns validation, CORS, versioning, and service composition. `network.py` is the Day 3 authoritative process-local store used by both the designer CRUD routes and the sample-network simulation route. `graph_builder.py` converts validated Pydantic input to an isolated directed graph. `propagation.py` applies initial failures, evaluates a previous-round snapshot in sorted node order, and emits only actual status changes. `metrics.py` derives explainable analytics from the final graph and a breadth-first dependency traversal. No simulation graph or mutable simulation state is shared between requests.
+The frontend owns presentation and request state. The API owns validation, CORS, versioning, and service composition. `network.py` is the Day 3 authoritative process-local store used by both the designer CRUD routes and the sample-network route. `simulations.py` stores complete response snapshots by stable simulation ID. `graph_builder.py` converts validated Pydantic input to an isolated directed graph. `propagation.py` applies initial failures, evaluates a previous-round snapshot in sorted node order, and emits only actual status changes. `metrics.py` derives explainable analytics from the final graph and a breadth-first dependency traversal. No simulation graph or mutable simulation state is shared between requests.
 
 ```mermaid
 sequenceDiagram
@@ -31,3 +34,5 @@ sequenceDiagram
   Engine-->>API: Events, statuses, metrics
   API-->>UI: Typed simulation response
 ```
+
+The control room consumes the returned `events` array for visualization playback. Pause, resume, step, and reset alter only the playback cursor; they do not recalculate or mutate the backend simulation.

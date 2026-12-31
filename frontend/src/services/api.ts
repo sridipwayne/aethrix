@@ -12,7 +12,9 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
 export const simulationApi = {
   exampleNetwork: () => get<NetworkDefinition>("/simulations/example-network"),
-  run: (network: NetworkDefinition, initialFailureNodeIds: string[]) => post<SimulationResult>("/simulations/run", { ...network, initial_failure_node_ids: initialFailureNodeIds }),
+  run: (network: NetworkDefinition, initialFailureNodeIds: string[]) => post<SimulationResult>("/simulations", { ...network, initial_failure_node_ids: initialFailureNodeIds }),
+  get: (simulationId: string) => get<SimulationResult>(`/simulations/${encodeURIComponent(simulationId)}`),
+  events: (simulationId: string) => get<SimulationResult["events"]>(`/simulations/${encodeURIComponent(simulationId)}/events`),
 };
 
 export const networkApi = {

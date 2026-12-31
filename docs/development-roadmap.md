@@ -3,7 +3,7 @@
 1. **Day 1 - Foundation:** monorepo, command-centre dashboard, health and dashboard APIs, design system, tests, docs.
 2. **Day 2 - Network engine:** graph topology types, validation, propagation, metrics, and simulation API.
 3. **Day 3 - Interactive designer:** Cytoscape graph workspace, backend-backed node/edge CRUD, inspection, search, filtering, and layout controls. **Complete.**
-4. **Day 4 - Durable persistence and recovery:** SQLAlchemy repository, restoration actions, intervention costs, recovery timelines, and engine tests.
+4. **Day 4 - Simulation control room:** backend simulation history snapshots, exact event playback, Cytoscape state synchronization, timeline, impact analytics, and playback controls. Durable SQLAlchemy persistence remains a hardening item.
 5. **Day 5 - Analysis:** criticality, impact analysis, resilience metrics and scenario comparison.
 6. **Day 6 - Reporting:** report generation, export, audit trail and scenario history.
 7. **Day 7 - Hardening:** end-to-end verification, accessibility, performance, deployment packaging and release documentation.

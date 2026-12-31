@@ -46,3 +46,16 @@ class SimulationResponse(BaseModel):
     impact: ImpactAnalytics
     propagation_depth: int = Field(ge=0)
     status: str
+
+
+class SimulationHistoryItem(BaseModel):
+    simulation_id: str
+    initial_failures: list[str]
+    status: str
+    event_count: int = Field(ge=0)
+    affected_nodes: int = Field(ge=0)
+    resilience_score: float = Field(ge=0, le=100)
+
+
+class SimulationHistoryResponse(BaseModel):
+    simulations: list[SimulationHistoryItem]
