@@ -11,6 +11,8 @@ flowchart LR
   CONTROL --> API
   API --> SIM[Simulation service]
   API --> HISTORY[Simulation history store]
+  UI -->|scenario configuration + comparison| LAB[What-if Laboratory]
+  LAB --> API
   SIM --> BUILDER[Graph builder and validator]
   BUILDER --> GRAPH[(Request-local NetworkX DiGraph)]
   GRAPH --> PROP[Round-based propagation]
@@ -36,3 +38,5 @@ sequenceDiagram
 ```
 
 The control room consumes the returned `events` array for visualization playback. Pause, resume, step, and reset alter only the playback cursor; they do not recalculate or mutate the backend simulation.
+
+Scenario runs follow the same engine path as Day 4. `ScenarioStore` keeps configuration and execution records separate, clones the scenario network, applies only validated interventions to the clone, and submits the resulting `SimulationRequest` to the existing `SimulationStore`. The original network and prior execution records are never mutated.

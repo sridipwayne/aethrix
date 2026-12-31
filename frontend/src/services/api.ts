@@ -1,5 +1,6 @@
 import type { ActivityResponse, DashboardSummary } from "../types/dashboard";
 import type { InfrastructureNodeUpdate, NetworkDefinition, SimulationResult } from "../types/simulation";
+import type { Intervention, Scenario, ScenarioComparison, ScenarioExecution } from "../types/scenario";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1";
 async function get<T>(path: string): Promise<T> { const response = await fetch(`${API_URL}${path}`); if (!response.ok) throw new Error(`AETHRIX API returned ${response.status}`); return response.json() as Promise<T>; }
 export const dashboardApi = { summary: () => get<DashboardSummary>("/dashboard/summary"), activity: () => get<ActivityResponse>("/dashboard/activity") };
@@ -24,6 +25,17 @@ export const networkApi = {
   deleteNode: (nodeId: string) => request<void>(`/network/nodes/${encodeURIComponent(nodeId)}`, "DELETE"),
   createEdge: (edge: NetworkDefinition["edges"][number]) => post<NetworkDefinition["edges"][number]>("/network/edges", edge),
   deleteEdge: (source: string, target: string) => request<void>(`/network/edges/${encodeURIComponent(source)}/${encodeURIComponent(target)}`, "DELETE"),
+};
+
+export const scenarioApi = {
+  list: () => get<{ scenarios: Scenario[] }>("/scenarios"),
+  create: (payload: { name: string; description: string; network: NetworkDefinition; initial_failure_node_ids: string[]; interventions: Intervention[] }) => post<Scenario>("/scenarios", payload),
+  update: (scenarioId: string, payload: Partial<Pick<Scenario, "name" | "description" | "initial_failure_node_ids" | "interventions">>) => put<Scenario>(`/scenarios/${encodeURIComponent(scenarioId)}`, payload),
+  duplicate: (scenarioId: string) => post<Scenario>(`/scenarios/${encodeURIComponent(scenarioId)}/duplicate`, {}),
+  remove: (scenarioId: string) => request<void>(`/scenarios/${encodeURIComponent(scenarioId)}`, "DELETE"),
+  run: (scenarioId: string, variant: "baseline" | "intervention") => post<ScenarioExecution>(`/scenarios/${encodeURIComponent(scenarioId)}/run`, { variant }),
+  executions: (scenarioId: string) => get<ScenarioExecution[]>(`/scenarios/${encodeURIComponent(scenarioId)}/executions`),
+  compare: (baselineExecutionId: string, interventionExecutionId: string) => post<ScenarioComparison>("/scenarios/compare", { baseline_execution_id: baselineExecutionId, intervention_execution_id: interventionExecutionId }),
 };
 
 async function put<T>(path: string, body: unknown): Promise<T> { return request<T>(path, "PUT", body); }

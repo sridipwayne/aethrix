@@ -6,7 +6,7 @@ AETHRIX is a cascading failure simulation and infrastructure resilience analysis
 
 ## Day 3 status
 
-Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation history, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, a live failure-propagation control room, and tests. Recovery algorithms, durable database persistence, and reporting remain future milestones.
+Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation history, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, a live failure-propagation control room, and a what-if laboratory with explainable interventions and scenario comparison. Recovery algorithms, durable database persistence, and reporting remain future milestones.
 
 ## Day 3 infrastructure designer
 
@@ -46,6 +46,17 @@ Simulation snapshots are isolated from the source network and are available thro
 - `GET /api/v1/simulations/{simulation_id}/results`
 
 The control room does not expose severity, recovery, or protection controls because those capabilities do not exist in the Day 2 engine. Simulation history is process-local until the planned durable persistence milestone.
+
+## Day 5 What-if Laboratory
+
+The **What-if Laboratory** compares two executions from the same saved network snapshot. The baseline uses the original graph. The intervention run applies only configured, model-backed interventions to an isolated copy:
+
+- **Component hardening:** increases a target component's `vulnerability_threshold`, making it require a larger failed dependency ratio before failing.
+- **Dependency isolation:** removes one selected provider-to-dependent edge from the intervention graph, preventing that relationship from contributing to propagation.
+
+The laboratory stores scenario configuration separately from execution results and compares actual failed/degraded counts, impacted percentage, propagation depth, event count, and resilience score. Scenario history is process-local until durable persistence is added.
+
+Scenario endpoints include `POST/GET /api/v1/scenarios`, `GET/PUT/DELETE /api/v1/scenarios/{scenario_id}`, `POST /api/v1/scenarios/{scenario_id}/run`, `GET /api/v1/scenarios/{scenario_id}/executions`, and `POST /api/v1/scenarios/compare`.
 
 ## Technology
 

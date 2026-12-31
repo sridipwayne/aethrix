@@ -5,9 +5,11 @@ from backend.app.engine.graph_builder import GraphValidationError, build_graph, 
 from backend.app.schemas.dashboard import ActivityResponse, DashboardSummary
 from backend.app.schemas.network import DependencyEdge, InfrastructureNode, InfrastructureNodeUpdate, NetworkDefinition, NetworkValidationResponse, NodeDetails
 from backend.app.schemas.simulation import SimulationEvent, SimulationHistoryResponse, SimulationRequest, SimulationResponse
+from backend.app.schemas.scenario import ScenarioCompareRequest, ScenarioComparisonResponse, ScenarioCreate, ScenarioExecutionResponse, ScenarioListResponse, ScenarioResponse, ScenarioRunRequest, ScenarioUpdate
 from backend.app.services.dashboard import get_activity, get_summary
 from backend.app.services.network import network_store
 from backend.app.services.simulations import simulation_store
+from backend.app.services.scenarios import scenario_store
 
 router = APIRouter()
 
@@ -139,5 +141,81 @@ def get_simulation_results(simulation_id: str) -> SimulationResponse:
         return simulation_store.get(simulation_id)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Simulation not found: {simulation_id}") from exc
+
+
+@router.post("/scenarios", response_model=ScenarioResponse, status_code=status.HTTP_201_CREATED, tags=["scenarios"])
+def create_scenario(request: ScenarioCreate) -> ScenarioResponse:
+    try:
+        return scenario_store.create(request)
+    except (GraphValidationError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/scenarios", response_model=ScenarioListResponse, tags=["scenarios"])
+def list_scenarios() -> ScenarioListResponse:
+    return scenario_store.list()
+
+
+@router.get("/scenarios/{scenario_id}", response_model=ScenarioResponse, tags=["scenarios"])
+def get_scenario(scenario_id: str) -> ScenarioResponse:
+    try:
+        return scenario_store.get(scenario_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+
+
+@router.put("/scenarios/{scenario_id}", response_model=ScenarioResponse, tags=["scenarios"])
+def update_scenario(scenario_id: str, request: ScenarioUpdate) -> ScenarioResponse:
+    try:
+        return scenario_store.update(scenario_id, request)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+    except (GraphValidationError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.delete("/scenarios/{scenario_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["scenarios"])
+def delete_scenario(scenario_id: str) -> None:
+    try:
+        scenario_store.delete(scenario_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+
+
+@router.post("/scenarios/{scenario_id}/duplicate", response_model=ScenarioResponse, status_code=status.HTTP_201_CREATED, tags=["scenarios"])
+def duplicate_scenario(scenario_id: str) -> ScenarioResponse:
+    try:
+        return scenario_store.duplicate(scenario_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+
+
+@router.post("/scenarios/{scenario_id}/run", response_model=ScenarioExecutionResponse, status_code=status.HTTP_201_CREATED, tags=["scenarios"])
+def run_scenario(scenario_id: str, request: ScenarioRunRequest) -> ScenarioExecutionResponse:
+    try:
+        return scenario_store.run(scenario_id, request.variant)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+    except (GraphValidationError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/scenarios/{scenario_id}/executions", response_model=list[ScenarioExecutionResponse], tags=["scenarios"])
+def list_scenario_executions(scenario_id: str) -> list[ScenarioExecutionResponse]:
+    try:
+        scenario_store.get(scenario_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Scenario not found: {scenario_id}") from exc
+    return [scenario_store.get_execution(summary.execution_id) for summary in scenario_store.get(scenario_id).executions]
+
+
+@router.post("/scenarios/compare", response_model=ScenarioComparisonResponse, tags=["scenarios"])
+def compare_scenarios(request: ScenarioCompareRequest) -> ScenarioComparisonResponse:
+    try:
+        return scenario_store.compare(request.baseline_execution_id, request.intervention_execution_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Execution not found: {exc.args[0]}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
