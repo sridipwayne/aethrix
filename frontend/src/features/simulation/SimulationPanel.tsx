@@ -1,0 +1,18 @@
+import { useEffect, useState } from "react";
+import { AlertTriangle, Play, RotateCcw } from "lucide-react";
+import { simulationApi } from "../../services/api";
+import type { NetworkDefinition, SimulationResult } from "../../types/simulation";
+
+export default function SimulationPanel() {
+  const [network, setNetwork] = useState<NetworkDefinition | null>(null);
+  const [selectedNode, setSelectedNode] = useState("");
+  const [result, setResult] = useState<SimulationResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const loadNetwork = () => { setLoading(true); setError(null); simulationApi.exampleNetwork().then((sample) => { setNetwork(sample); setSelectedNode(sample.nodes[0]?.id ?? ""); }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Unable to load the example network.")).finally(() => setLoading(false)); };
+  useEffect(loadNetwork, []);
+  const run = () => { if (!network || !selectedNode) return; setRunning(true); setError(null); simulationApi.run(network, [selectedNode]).then(setResult).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Simulation failed.")).finally(() => setRunning(false)); };
+  const impact = result?.impact;
+  return <section className="panel simulation-panel"><div className="panel-heading"><div><p className="eyebrow">SIMULATION CONTROL ROOM</p><h3>Failure propagation lab</h3></div><span className="panel-tag">ENGINE / DETERMINISTIC</span></div><p className="simulation-copy">Run a transparent round-based cascade against the sample network. Results are calculated by the FastAPI engine.</p><div className="simulation-controls"><label>Initial failure<select disabled={loading || running || !network} value={selectedNode} onChange={(event) => setSelectedNode(event.target.value)}>{network?.nodes.map((node) => <option key={node.id} value={node.id}>{node.name} · {node.category}</option>)}</select></label><button className="run-button" disabled={loading || running || !selectedNode} onClick={run}>{running ? <><span className="button-spinner" /> Running</> : <><Play size={15} /> Run simulation</>}</button><button className="reset-button" onClick={() => { setResult(null); loadNetwork(); }} title="Reload sample network"><RotateCcw size={15} /></button></div>{error && <div className="simulation-error"><AlertTriangle size={15} />{error}</div>}{result && impact && <div className="simulation-results"><div className="result-metrics"><div><span>HEALTHY</span><strong className="result-green">{impact.healthy_nodes}</strong></div><div><span>DEGRADED</span><strong className="result-amber">{impact.degraded_nodes}</strong></div><div><span>FAILED</span><strong className="result-red">{impact.failed_nodes}</strong></div><div><span>IMPACTED</span><strong>{impact.impacted_percentage.toFixed(1)}%</strong></div><div><span>RESILIENCE</span><strong className="result-cyan">{impact.resilience_score.toFixed(1)}</strong></div></div><div className="timeline"><div className="timeline-heading"><span>EVENT TIMELINE</span><span>{result.events.length} events · depth {result.propagation_depth}</span></div>{result.events.map((event) => <div className="timeline-event" key={event.event_id}><b>R{event.round_number}</b><span className={`timeline-dot ${event.new_status}`} /><div><strong>{event.node_name}</strong><p>{event.reason}</p></div></div>)}</div></div>}{!result && !error && !loading && <div className="simulation-empty">Select a component and run the engine to inspect actual propagation events.</div>}</section>;
+}

@@ -4,9 +4,27 @@
 flowchart LR
   UI[React + TypeScript command centre] -->|typed fetch| API[FastAPI /api/v1]
   API --> DASH[Dashboard service]
-  DASH --> DEMO[Demonstration dataset]
-  API -. future .-> ENGINE[NetworkX simulation engine]
-  ENGINE -. future .-> DB[(SQLite / SQLAlchemy)]
+  API --> SIM[Simulation service]
+  SIM --> BUILDER[Graph builder and validator]
+  BUILDER --> GRAPH[(Request-local NetworkX DiGraph)]
+  GRAPH --> PROP[Round-based propagation]
+  PROP --> METRICS[Impact metrics]
+  METRICS --> API
+  SIM -. future .-> DB[(SQLite / SQLAlchemy)]
 ```
 
-The frontend owns presentation and request state. The API owns validation, CORS, versioning, and service composition. Demonstration data is explicitly marked in responses and the interface. Future simulation work has a dedicated engine boundary and will not be implemented as fake endpoints.
+The frontend owns presentation and request state. The API owns validation, CORS, versioning, and service composition. `graph_builder.py` converts validated Pydantic input to an isolated directed graph. `propagation.py` applies initial failures, evaluates a previous-round snapshot in sorted node order, and emits only actual status changes. `metrics.py` derives explainable analytics from the final graph and a breadth-first dependency traversal. No graph or mutable simulation state is shared between requests.
+
+```mermaid
+sequenceDiagram
+  participant Operator
+  participant UI as React UI
+  participant API as FastAPI
+  participant Engine as Simulation engine
+  Operator->>UI: Select initial failure
+  UI->>API: POST network + failure IDs
+  API->>Engine: Build isolated graph
+  Engine->>Engine: Apply failures and propagate rounds
+  Engine-->>API: Events, statuses, metrics
+  API-->>UI: Typed simulation response
+```

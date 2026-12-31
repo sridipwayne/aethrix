@@ -1,1 +1,1 @@
-"""Future simulation engine interfaces live here; no simulation is implemented in Day 1."""
+"""Deterministic graph simulation engine modules for AETHRIX Day 2."""
