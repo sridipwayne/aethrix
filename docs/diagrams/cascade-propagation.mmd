@@ -1,0 +1,12 @@
+flowchart LR
+    P["Power source\nINITIAL FAILURE"] --> H["Hospital\nPROPAGATED FAILURE"]
+    H --> D["Dispatch\nPROPAGATED DEGRADATION"]
+    P --> W["Water plant\nPROPAGATED DEGRADATION"]
+    I["Independent sensor\nUNAFFECTED"]
+    P -. illustrative graph .-> Legend["Legend: red = initial failure · cyan = affected path · grey = unaffected"]
+    classDef initial fill:#512b35,stroke:#ef7784,color:#fff
+    classDef propagated fill:#173d50,stroke:#46cce6,color:#e9fcff
+    classDef unaffected fill:#24313a,stroke:#8aa2ad,color:#e5eef2
+    class P initial
+    class H,D,W propagated
+    class I unaffected

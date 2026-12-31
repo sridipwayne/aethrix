@@ -1,0 +1,18 @@
+flowchart TD
+    A[Receive SimulationRequest] --> B[Validate nodes, edges, IDs, and strengths]
+    B --> C[Build isolated NetworkX DiGraph]
+    C --> D[Inject sorted initial failures]
+    D --> E[Snapshot current statuses]
+    E --> F{Failed incoming ratio > 0?}
+    F -- no --> G[Keep node healthy]
+    F -- yes --> H{Ratio >= vulnerability threshold?}
+    H -- yes --> I[Mark node failed]
+    H -- no --> J[Mark node degraded]
+    G --> K[Record status changes]
+    I --> K
+    J --> K
+    K --> L{Any new changes?}
+    L -- yes --> E
+    L -- no --> M[Calculate impact and propagation depth]
+    M --> N[Store immutable response snapshot]
+    N --> O[Return SimulationResponse]

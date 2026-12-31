@@ -1,5 +1,11 @@
 # AETHRIX architecture
 
+## Runtime boundary
+
+AETHRIX currently runs as a local React/Vite frontend and FastAPI/Uvicorn backend. The API validates requests with Pydantic, stores network/simulation/scenario snapshots in thread-safe process-local stores, and delegates graph execution to NetworkX. ReportLab and the CSV writer export stored results. SQLAlchemy is listed as a foundation dependency, but there are no active ORM models, migrations, or database initialization paths.
+
+The complete source diagram set is in [`diagrams/`](./diagrams/). The simulation details are documented in [`simulation-methodology.md`](./simulation-methodology.md), and Windows commands are in [`installation.md`](./installation.md).
+
 ```mermaid
 flowchart LR
   UI[React + TypeScript command centre] -->|typed fetch| API[FastAPI /api/v1]

@@ -1,0 +1,10 @@
+flowchart LR
+    Snapshot["Saved NetworkDefinition snapshot"] --> Base["Baseline execution\noriginal graph"]
+    Snapshot --> Modified["Intervention execution\nisolated copy"]
+    Intervention["Component hardening or dependency isolation"] --> Modified
+    Base --> Results["Stored SimulationResponse"]
+    Modified --> Results2["Stored SimulationResponse"]
+    Results --> Compare["ScenarioStore.compare"]
+    Results2 --> Compare
+    Compare --> Metrics["Metric deltas + improvement flag"]
+    Metrics --> Report["Comparison PDF / CSV"]

@@ -1,0 +1,14 @@
+flowchart LR
+    Operator[Operator] --> Frontend[React UI]
+    Frontend --> Requests[JSON API requests]
+    Requests --> Validate[Pydantic validation]
+    Validate --> NetworkStore[NetworkStore]
+    Validate --> ScenarioStore[ScenarioStore]
+    Validate --> SimulationStore[SimulationStore]
+    SimulationStore --> Graph[NetworkX graph + propagation]
+    ScenarioStore --> Graph
+    Graph --> Events[Events + final statuses]
+    Events --> Analytics[Impact / centrality analytics]
+    Events --> Reports[PDF / CSV export]
+    Analytics --> Frontend
+    Reports --> Frontend

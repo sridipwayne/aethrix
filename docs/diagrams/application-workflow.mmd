@@ -1,0 +1,12 @@
+flowchart LR
+    A[Create infrastructure] --> B[Configure directed dependencies]
+    B --> C[Select initial failure]
+    C --> D[Run deterministic simulation]
+    D --> E[Replay recorded propagation events]
+    E --> F[Inspect impact analytics]
+    F --> G[Configure hardening or edge isolation]
+    G --> H[Run baseline and intervention variants]
+    H --> I[Compare stored outcomes]
+    I --> J[Export PDF or CSV report]
+    classDef action fill:#0d2031,stroke:#37c5e5,color:#d9f6fb
+    class A,B,C,D,E,F,G,H,I,J action

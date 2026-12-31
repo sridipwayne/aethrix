@@ -1,0 +1,19 @@
+flowchart LR
+    User["Operator / reviewer"] --> UI["React + TypeScript frontend"]
+    UI --> Modules["Designer · Control Room · What-if · Reports"]
+    Modules --> API["FastAPI /api/v1"]
+    API --> Schemas["Pydantic request/response schemas"]
+    Schemas --> Stores["Process-local NetworkStore · SimulationStore · ScenarioStore"]
+    Stores --> Engine["NetworkX graph builder + deterministic propagation engine"]
+    Engine --> Metrics["Impact metrics + centrality analytics"]
+    Stores --> Reporting["ReportLab PDF + CSV reporting"]
+    Reporting --> UI
+    Metrics --> UI
+    Foundation[("SQLAlchemy foundation — no active database schema")]
+    Foundation -. future durable repository .-> Stores
+    classDef user fill:#102b3e,stroke:#4fd5ef,color:#dffaff
+    classDef service fill:#0d2031,stroke:#2d7390,color:#d9e6f4
+    classDef foundation fill:#262a31,stroke:#8a96a3,color:#d9e6f4
+    class User,UI,Modules user
+    class API,Schemas,Stores,Engine,Metrics,Reporting service
+    class Foundation foundation

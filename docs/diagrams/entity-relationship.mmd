@@ -1,0 +1,29 @@
+erDiagram
+    %% No active SQL database schema or ORM models currently exist.
+    NETWORK_DEFINITION {
+        string nodes "in-memory list"
+        string edges "in-memory list"
+    }
+    SIMULATION_RESPONSE {
+        string simulation_id
+        string initial_failures
+        string final_node_statuses
+        string events
+        string impact
+        string status
+    }
+    SCENARIO_RESPONSE {
+        string scenario_id
+        string name
+        string network_snapshot
+        string interventions
+        string executions
+    }
+    SCENARIO_EXECUTION_RESPONSE {
+        string execution_id
+        string scenario_id
+        string variant
+        string simulation_snapshot
+    }
+    SCENARIO_RESPONSE ||--o{ SCENARIO_EXECUTION_RESPONSE : "references in process memory"
+    NETWORK_DEFINITION ||--o{ SIMULATION_RESPONSE : "request snapshot"

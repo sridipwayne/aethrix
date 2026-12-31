@@ -1,0 +1,10 @@
+flowchart TB
+    Browser["Chrome / browser"] --> Vite["Vite dev server\nlocalhost:5173"]
+    Vite --> React["React application"]
+    React --> FastAPI["Uvicorn + FastAPI\nlocalhost:8000"]
+    FastAPI --> Stores["Process-local stores"]
+    Stores --> Engine["NetworkX engine"]
+    FastAPI --> Reports["ReportLab + CSV writer"]
+    Note["Local development runtime\nNo cloud deployment or active database"]
+    Note -.-> Vite
+    Note -.-> FastAPI

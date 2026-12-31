@@ -1,127 +1,256 @@
 # AETHRIX
 
+## Cascading Failure Simulation and Infrastructure Resilience Analysis Platform
+
 **ENGINEERED FOR SYSTEM RESILIENCE.**
 
-AETHRIX is a cascading failure simulation and infrastructure resilience analysis platform. Day 3 adds an interactive infrastructure designer backed by the deterministic NetworkX dependency graph engine and FastAPI.
+AETHRIX is a local engineering control room for modelling directed infrastructure dependencies, simulating deterministic cascading failures, comparing protective interventions, and exporting evidence-based reports. It is designed for technical review and academic demonstration—not as a live production monitoring system or an AI prediction service.
 
-## Product status
+> **Current status:** the implemented product includes the infrastructure designer, simulation control room, What-if Laboratory, analytics, PDF/CSV reporting, and 32 passing backend tests. Data stores are process-local; restarting the API clears edits, scenarios, and simulation history.
 
-Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation history, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, a live failure-propagation control room, a what-if laboratory with explainable interventions and scenario comparison, reproducible PDF/CSV reporting, and graph/simulation analytics. Recovery algorithms and durable database persistence remain explicit limitations.
+## Product overview
 
-## Day 3 infrastructure designer
+Infrastructure failures rarely remain isolated. A provider outage can affect dependent services through a chain of weighted relationships. AETHRIX makes those relationships explicit, executes a reproducible round-based cascade, and reports the measurable impact.
 
-Open **Infrastructure Designer** from the sidebar to work with the authoritative backend graph. The workspace loads a 16-component, 19-dependency smart-city demonstration network marked as DEMO DATA. Users can add, edit, delete, and inspect components; create and remove directional dependencies; search and filter the graph; select nodes or edges; zoom, fit, and reset the Cytoscape layout; and refresh from the API.
+### Implemented capabilities
 
-The backend uses the existing Day 2 `NetworkDefinition` as its single graph representation. CRUD changes are validated using the same duplicate-ID, missing-reference, self-dependency, and dependency-strength rules used by the simulation engine. Storage is process-local for Day 3 because Day 1 did not establish a database repository; changes survive frontend reloads while the API process remains running. A durable SQLAlchemy repository is a Day 4 hardening item.
+| Capability | What is implemented |
+|---|---|
+| Infrastructure Designer | Cytoscape graph view, search/filter, node and dependency CRUD, validation |
+| Simulation Control Room | Initial failure selection, backend execution, event timeline replay, pause/resume/step/reset |
+| Impact analytics | Failed/degraded/healthy counts, affected percentage, criticality-weighted impact, resilience score, propagation depth |
+| What-if Laboratory | Component hardening and dependency isolation on isolated graph copies |
+| Scenario comparison | Baseline/intervention metrics, deltas, improvement flag, execution history |
+| Reporting | Simulation PDF/CSV exports and scenario comparison PDF/CSV exports |
+| Network analytics | Category/status distributions, connectivity, critical components, degree and betweenness centrality |
 
-## Day 2 simulation model
+## Product preview
 
-The infrastructure graph is directed using `provider → dependent` edges. Each node has a criticality score, vulnerability threshold, current status, and optional metadata. During a simulation, selected initial failures are applied first; each subsequent round evaluates a snapshot of the previous round. A dependent's failed dependency ratio is the failed incoming strength divided by total incoming strength. A nonzero ratio below its threshold degrades the node; a ratio at or above the threshold fails it. Isolated nodes remain healthy, failed nodes never recover, and cycles terminate when a round produces no new status changes.
+No screenshots are committed because no verified screenshot assets are currently stored in the repository. Capture genuine views after starting the application:
 
-Impact metrics are calculated from final statuses: impacted nodes are degraded plus failed nodes; weighted impact uses healthy `0`, degraded `0.5`, and failed `1.0`; resilience is `100 × (1 - weighted impact / total criticality)`, clamped to `0..100`. Propagation depth is the maximum directed dependency hop from an initial failure to any impacted node.
+1. Command Centre at `http://localhost:5173`.
+2. Infrastructure Designer with the sample network loaded.
+3. Simulation Control Room after a real simulation run.
+4. What-if Laboratory with baseline/intervention results.
+5. Simulation Reports with a completed export available.
 
-## API
+## Architecture
 
-- `POST /api/v1/simulations/run` runs a request-local simulation.
-- `POST /api/v1/networks/validate` validates node and edge references and reports graph information.
-- `GET /api/v1/simulations/example-network` returns clearly labelled sample infrastructure data.
-- `GET /api/v1/network` retrieves the editable infrastructure graph.
-- `GET /api/v1/network/nodes/{node_id}` retrieves node details and connected dependencies.
-- `POST /api/v1/network/nodes` creates a component.
-- `PUT /api/v1/network/nodes/{node_id}` updates a component.
-- `DELETE /api/v1/network/nodes/{node_id}` removes a component and connected edges.
-- `POST /api/v1/network/edges` creates a directional dependency.
-- `DELETE /api/v1/network/edges/{source}/{target}` removes a dependency.
-- `GET /api/v1/simulations/{simulation_id}/report/pdf` downloads a simulation PDF report.
-- `GET /api/v1/simulations/{simulation_id}/report/csv` downloads event and metric CSV data.
-- `GET /api/v1/scenarios/{scenario_id}/report/pdf` downloads a comparison PDF after both variants run.
-- `GET /api/v1/scenarios/{scenario_id}/report/csv` downloads comparison CSV data.
-- `GET /api/v1/analytics/network` returns category, status, connectivity, criticality, and centrality metrics.
-- `GET /api/v1/simulations/{simulation_id}/analytics` returns stored simulation analysis.
+```mermaid
+flowchart LR
+    User[Operator] --> UI[React + TypeScript]
+    UI --> API[FastAPI /api/v1]
+    API --> Schema[Pydantic schemas]
+    Schema --> Stores[Process-local stores]
+    Stores --> Engine[NetworkX simulation engine]
+    Engine --> Analytics[Impact + centrality analytics]
+    Stores --> Reports[ReportLab PDF + CSV]
+    Analytics --> UI
+    Reports --> UI
+    SQL[(SQLAlchemy foundation)] -. future durable repository .-> Stores
+```
 
-## Day 4 simulation control room
+This diagram reflects the current implementation. SQLAlchemy is a foundation dependency; no active database schema or database initialization path exists yet. See [`docs/diagrams/system-architecture.mmd`](docs/diagrams/system-architecture.mmd).
 
-Open **Simulation Control Room** from the sidebar to run the Day 2 engine against the current Day 3 network. Select an initial failure, start the backend simulation, and use pause, resume, step, and reset to replay the exact returned event sequence. Cytoscape node states update only from backend events. Playback time is a frontend visualization metric and is clearly separate from backend execution.
+## How it works
 
-Simulation snapshots are isolated from the source network and are available through:
+```mermaid
+flowchart LR
+    A[Create infrastructure] --> B[Configure dependencies] --> C[Select failure]
+    C --> D[Run simulation] --> E[Replay events] --> F[Inspect impact]
+    F --> G[Apply intervention] --> H[Compare variants] --> I[Export report]
+```
 
-- `POST /api/v1/simulations`
-- `GET /api/v1/simulations`
-- `GET /api/v1/simulations/{simulation_id}`
-- `GET /api/v1/simulations/{simulation_id}/events`
-- `GET /api/v1/simulations/{simulation_id}/results`
+See [`docs/diagrams/application-workflow.mmd`](docs/diagrams/application-workflow.mmd) for the source diagram.
 
-The control room does not expose severity, recovery, or protection controls because those capabilities do not exist in the Day 2 engine. Simulation history is process-local until the planned durable persistence milestone.
+## Infrastructure graph model
 
-## Day 5 What-if Laboratory
+The graph is directed from **provider → dependent**. Nodes contain:
 
-The **What-if Laboratory** compares two executions from the same saved network snapshot. The baseline uses the original graph. The intervention run applies only configured, model-backed interventions to an isolated copy:
+- `id`, `name`, and infrastructure `category`;
+- `criticality` from 1 to 10;
+- `vulnerability_threshold` from 0 to 1;
+- current `status` (`healthy`, `degraded`, or `failed`);
+- optional metadata.
 
-- **Component hardening:** increases a target component's `vulnerability_threshold`, making it require a larger failed dependency ratio before failing.
-- **Dependency isolation:** removes one selected provider-to-dependent edge from the intervention graph, preventing that relationship from contributing to propagation.
+Edges contain `source`, `target`, `dependency_strength`, and an optional dependency type. Graph validation rejects duplicate IDs, missing edge references, self-dependencies, and invalid strengths.
 
-The laboratory stores scenario configuration separately from execution results and compares actual failed/degraded counts, impacted percentage, propagation depth, event count, and resilience score. Scenario history is process-local until durable persistence is added.
+## Cascading-failure methodology
 
-Scenario endpoints include `POST/GET /api/v1/scenarios`, `GET/PUT/DELETE /api/v1/scenarios/{scenario_id}`, `POST /api/v1/scenarios/{scenario_id}/run`, `GET /api/v1/scenarios/{scenario_id}/executions`, and `POST /api/v1/scenarios/compare`.
+```mermaid
+flowchart TD
+    Request[SimulationRequest] --> Validate[Validate graph and parameters]
+    Validate --> Copy[Build isolated graph copy]
+    Copy --> Inject[Inject initial failures]
+    Inject --> Evaluate[Evaluate failed incoming ratio]
+    Evaluate --> Decision{Ratio >= threshold?}
+    Decision -- yes --> Failed[Mark failed]
+    Decision -- no, ratio > 0 --> Degraded[Mark degraded]
+    Decision -- no ratio --> Healthy[Remain healthy]
+    Failed --> Continue{New changes?}
+    Degraded --> Continue
+    Healthy --> Continue
+    Continue -- yes --> Evaluate
+    Continue -- no --> Metrics[Calculate metrics and return snapshot]
+```
 
-## Technology
+For each round, a dependent's failed incoming ratio is `failed incoming strength / total incoming strength`. A nonzero ratio below the threshold degrades a node; a ratio at or above the threshold fails it. Updates are applied from a previous-round snapshot, and execution stops when no new status changes occur. See [`docs/simulation-methodology.md`](docs/simulation-methodology.md).
 
-- Frontend: React, TypeScript, Vite, Tailwind CSS, Cytoscape.js foundation, Framer Motion, Recharts, Lucide React
-- Backend: Python, FastAPI, Pydantic, NetworkX foundation, SQLAlchemy foundation, SQLite foundation
-- Testing: Vitest, React Testing Library, Pytest
+## Resilience metrics
 
-## Repository structure
+| Metric | Formula / meaning |
+|---|---|
+| Impacted nodes | Degraded nodes + failed nodes |
+| Affected percentage | `impacted nodes / total nodes × 100` |
+| Weighted impact | Healthy `0`, degraded `criticality × 0.5`, failed `criticality × 1.0` |
+| Resilience score | `100 × (1 - weighted impact / total criticality)`, clamped to 0–100 |
+| Propagation depth | Maximum directed dependency distance from an initial failure to an impacted node |
+
+These are deterministic graph calculations. AETHRIX does not claim AI prediction, recovery modelling, or live infrastructure telemetry.
+
+## What-if scenario analysis
+
+```mermaid
+flowchart LR
+    Snapshot[Saved network snapshot] --> Baseline[Baseline: original graph]
+    Snapshot --> Intervention[Intervention: isolated copy]
+    Hardening[Increase vulnerability threshold] --> Intervention
+    Isolation[Remove selected dependency edge] --> Intervention
+    Baseline --> Compare[Compare stored SimulationResponses]
+    Intervention --> Compare
+    Compare --> Output[Metric deltas and improvement flag]
+```
+
+Interventions affect real simulation inputs. They never mutate the source network. The comparison includes failed/degraded counts, impacted percentage, propagation depth, event count, and resilience score where those values exist in the stored executions.
+
+## Technical diagrams
+
+The Mermaid source files are maintained under [`docs/diagrams/`](docs/diagrams/):
+
+1. [`system-architecture.mmd`](docs/diagrams/system-architecture.mmd) — services and data flow.
+2. [`application-workflow.mmd`](docs/diagrams/application-workflow.mmd) — operator journey.
+3. [`cascade-propagation.mmd`](docs/diagrams/cascade-propagation.mmd) — illustrative initial/propagated/unaffected graph.
+4. [`simulation-engine.mmd`](docs/diagrams/simulation-engine.mmd) — actual propagation lifecycle.
+5. [`scenario-comparison.mmd`](docs/diagrams/scenario-comparison.mmd) — baseline/intervention isolation.
+6. [`data-flow.mmd`](docs/diagrams/data-flow.mmd) — request and result movement.
+7. [`entity-relationship.mmd`](docs/diagrams/entity-relationship.mmd) — in-memory response relationships; no active database schema.
+8. [`runtime-architecture.mmd`](docs/diagrams/runtime-architecture.mmd) — local browser/Vite/Uvicorn runtime.
+
+## Technology stack
+
+- **Frontend:** React 18, TypeScript, Vite, Cytoscape.js, Recharts, Framer Motion, Lucide React.
+- **Backend:** Python, FastAPI, Pydantic v2, NetworkX, ReportLab, Uvicorn.
+- **Testing:** Pytest, FastAPI TestClient, Vitest, React Testing Library.
+- **Persistence status:** process-local stores; SQLAlchemy is present as a future repository foundation, not an active persistence layer.
+
+## Windows installation and setup
+
+See the complete [`docs/installation.md`](docs/installation.md). The essential commands are:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --port 8000
+```
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173). Backend health is [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health), and interactive API documentation is [http://localhost:8000/docs](http://localhost:8000/docs).
+
+## API reference
+
+All routes are prefixed with `/api/v1`.
+
+### System and dashboard
+
+- `GET /health`
+- `GET /dashboard/summary`
+- `GET /dashboard/activity`
+
+### Network
+
+- `GET /network`
+- `GET /network/nodes/{node_id}`
+- `POST /network/nodes`
+- `PUT /network/nodes/{node_id}`
+- `DELETE /network/nodes/{node_id}`
+- `POST /network/edges`
+- `DELETE /network/edges/{source}/{target}`
+- `POST /networks/validate`
+
+### Simulations and analytics
+
+- `POST /simulations` or `/simulations/run`
+- `GET /simulations`
+- `GET /simulations/{simulation_id}`
+- `GET /simulations/{simulation_id}/events`
+- `GET /simulations/{simulation_id}/results`
+- `GET /simulations/{simulation_id}/analytics`
+- `GET /simulations/{simulation_id}/report/pdf`
+- `GET /simulations/{simulation_id}/report/csv`
+- `GET /analytics/network`
+
+### Scenarios and reports
+
+- `POST/GET /scenarios`
+- `GET/PUT/DELETE /scenarios/{scenario_id}`
+- `POST /scenarios/{scenario_id}/duplicate`
+- `POST /scenarios/{scenario_id}/run`
+- `GET /scenarios/{scenario_id}/executions`
+- `POST /scenarios/compare`
+- `GET /scenarios/{scenario_id}/report/pdf`
+- `GET /scenarios/{scenario_id}/report/csv`
+
+## Project structure
 
 ```text
-frontend/   React/Vite command centre
-backend/    Versioned FastAPI service
-docs/       Architecture, roadmap, and milestone report
-scripts/    Windows development helpers
+backend/app/engine/       Graph construction, propagation, metrics, simulation
+backend/app/services/     Network, simulation, scenario, reporting stores/services
+backend/app/schemas/      Pydantic API contracts
+backend/tests/            Backend unit and API tests
+frontend/src/app/         Application shell and navigation
+frontend/src/features/    Designer, control room, scenarios, reports
+frontend/src/services/    Typed API client
+docs/diagrams/            Mermaid architecture and methodology sources
+scripts/                  Windows startup helpers
 ```
 
-## Windows setup
-
-Install Node.js 20+ and Python 3.11+ first, then from the repository root:
+## Testing and validation
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r backend\requirements.txt
-Copy-Item backend\.env.example backend\.env
+.\.venv\Scripts\python.exe -m pytest backend\tests -q
 cd frontend
-npm install
-cd ..
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run test -- --run
+npm.cmd run build
 ```
 
-Start the API in one terminal:
+The backend suite has been run successfully with **32 passed**. Frontend checks require Node.js/npm on the host. The test environment may emit third-party deprecation warnings; these are not test failures.
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-uvicorn backend.app.main:app --reload --port 8000
-```
+## Limitations and assumptions
 
-Start the frontend in another:
-
-```powershell
-cd frontend
-npm run dev
-```
-
-Open `http://localhost:5173`. The API exposes OpenAPI documentation at `http://localhost:8000/docs`.
-
-## Checks
-
-```powershell
-cd frontend
-npm run lint
-npm run typecheck
-npm run test -- --run
-npm run build
-cd ..
-.\.venv\Scripts\Activate.ps1
-pytest backend/tests -q
-```
+- Network, scenario, and simulation history are process-local and reset when the API process stops.
+- No active database schema, migrations, or database initialization path exists.
+- Recovery transitions are not modeled.
+- The sample network is demonstration data, not a live city or operational network.
+- PDF/CSV reports reproduce stored execution data; they do not predict future incidents.
+- No authentication or authorization layer is implemented for this local demonstration application.
 
 ## Roadmap
 
-See [docs/development-roadmap.md](docs/development-roadmap.md). The next milestone adds durable persistence and recovery modelling.
+The next engineering milestones are durable SQLAlchemy-backed persistence, recovery modelling, authentication, production deployment configuration, and browser end-to-end coverage. See [`docs/development-roadmap.md`](docs/development-roadmap.md).
+
+## Contributing
+
+Keep graph and simulation changes covered by backend tests, keep frontend API contracts typed, update the relevant Mermaid source when architecture changes, and disclose unsupported capabilities rather than presenting placeholders as working features.
+
+## License and acknowledgements
+
+AETHRIX is distributed under the license in [`LICENSE`](LICENSE). The project uses FastAPI, NetworkX, Pydantic, React, Vite, Cytoscape.js, Recharts, ReportLab, Pytest, and React Testing Library.
