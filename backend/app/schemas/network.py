@@ -10,12 +10,24 @@ class NodeStatus(StrEnum):
     FAILED = "failed"
 
 
+class InfrastructureCategory(StrEnum):
+    POWER = "Power"
+    WATER = "Water"
+    TRANSPORTATION = "Transportation"
+    COMMUNICATION = "Communication"
+    HEALTHCARE = "Healthcare"
+    EMERGENCY_SERVICES = "Emergency Services"
+    INDUSTRIAL = "Industrial"
+    DATA_INFRASTRUCTURE = "Data Infrastructure"
+    OTHER = "Other"
+
+
 class InfrastructureNode(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
     name: str = Field(min_length=1, max_length=200)
-    category: str = Field(min_length=1, max_length=80)
+    category: InfrastructureCategory
     criticality: int = Field(ge=1, le=10)
     vulnerability_threshold: float = Field(gt=0, le=1)
     status: NodeStatus = NodeStatus.HEALTHY
@@ -36,6 +48,23 @@ class NetworkDefinition(BaseModel):
 
     nodes: list[InfrastructureNode] = Field(default_factory=list)
     edges: list[DependencyEdge] = Field(default_factory=list)
+
+
+class InfrastructureNodeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    category: InfrastructureCategory | None = None
+    criticality: int | None = Field(default=None, ge=1, le=10)
+    vulnerability_threshold: float | None = Field(default=None, gt=0, le=1)
+    status: NodeStatus | None = None
+    metadata: dict[str, Any] | None = None
+
+
+class NodeDetails(BaseModel):
+    node: InfrastructureNode
+    incoming: list[DependencyEdge]
+    outgoing: list[DependencyEdge]
 
 
 class NetworkValidationResponse(BaseModel):

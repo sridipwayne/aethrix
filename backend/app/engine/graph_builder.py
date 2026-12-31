@@ -18,6 +18,10 @@ def validate_network(network: NetworkDefinition) -> list[str]:
     if duplicate_ids:
         errors.append(f"Duplicate node IDs: {', '.join(duplicate_ids)}")
     known_ids = set(node_ids)
+    edge_pairs = [(edge.source, edge.target) for edge in network.edges]
+    duplicate_edges = sorted({pair for pair in edge_pairs if edge_pairs.count(pair) > 1})
+    for source, target in duplicate_edges:
+        errors.append(f"Duplicate dependency edge: {source} -> {target}")
     for edge in network.edges:
         if edge.source == edge.target:
             errors.append(f"Self-dependency is not allowed: {edge.source}")

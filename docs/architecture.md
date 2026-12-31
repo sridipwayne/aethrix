@@ -4,6 +4,9 @@
 flowchart LR
   UI[React + TypeScript command centre] -->|typed fetch| API[FastAPI /api/v1]
   API --> DASH[Dashboard service]
+  API --> STORE[Network CRUD store]
+  UI -->|Cytoscape graph workspace| DESIGNER[Infrastructure Designer]
+  DESIGNER --> API
   API --> SIM[Simulation service]
   SIM --> BUILDER[Graph builder and validator]
   BUILDER --> GRAPH[(Request-local NetworkX DiGraph)]
@@ -13,7 +16,7 @@ flowchart LR
   SIM -. future .-> DB[(SQLite / SQLAlchemy)]
 ```
 
-The frontend owns presentation and request state. The API owns validation, CORS, versioning, and service composition. `graph_builder.py` converts validated Pydantic input to an isolated directed graph. `propagation.py` applies initial failures, evaluates a previous-round snapshot in sorted node order, and emits only actual status changes. `metrics.py` derives explainable analytics from the final graph and a breadth-first dependency traversal. No graph or mutable simulation state is shared between requests.
+The frontend owns presentation and request state. The API owns validation, CORS, versioning, and service composition. `network.py` is the Day 3 authoritative process-local store used by both the designer CRUD routes and the sample-network simulation route. `graph_builder.py` converts validated Pydantic input to an isolated directed graph. `propagation.py` applies initial failures, evaluates a previous-round snapshot in sorted node order, and emits only actual status changes. `metrics.py` derives explainable analytics from the final graph and a breadth-first dependency traversal. No simulation graph or mutable simulation state is shared between requests.
 
 ```mermaid
 sequenceDiagram

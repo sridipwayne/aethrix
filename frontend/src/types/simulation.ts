@@ -1,5 +1,6 @@
 export type NodeStatus = "healthy" | "degraded" | "failed";
 export interface InfrastructureNode { id: string; name: string; category: string; criticality: number; vulnerability_threshold: number; status: NodeStatus; metadata: Record<string, unknown>; }
+export type InfrastructureNodeUpdate = Partial<Omit<InfrastructureNode, "id">>;
 export interface DependencyEdge { source: string; target: string; dependency_strength: number; dependency_type?: string | null; }
 export interface NetworkDefinition { nodes: InfrastructureNode[]; edges: DependencyEdge[]; }
 export interface SimulationEvent { event_id: string; round_number: number; node_id: string; node_name: string; previous_status: NodeStatus; new_status: NodeStatus; event_type: string; reason: string; failed_dependency_ratio: number; }

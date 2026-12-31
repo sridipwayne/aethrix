@@ -2,11 +2,17 @@
 
 **ENGINEERED FOR SYSTEM RESILIENCE.**
 
-AETHRIX is a cascading failure simulation and infrastructure resilience analysis platform. Day 2 adds a deterministic NetworkX dependency graph engine and a command-centre simulation workflow backed by FastAPI.
+AETHRIX is a cascading failure simulation and infrastructure resilience analysis platform. Day 3 adds an interactive infrastructure designer backed by the deterministic NetworkX dependency graph engine and FastAPI.
 
-## Day 1 status
+## Day 3 status
 
-Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation endpoints, loading/error states, and tests. Network editing, recovery algorithms, persistence, and reporting remain future milestones.
+Implemented: responsive overview dashboard, reusable dark engineering design system, typed API client, deterministic graph simulation engine, graph validation, propagation event timelines, impact metrics, simulation endpoints, an interactive Cytoscape infrastructure designer, network CRUD, dependency management, search/filtering, and tests. Recovery algorithms, durable database persistence, and reporting remain future milestones.
+
+## Day 3 infrastructure designer
+
+Open **Infrastructure Designer** from the sidebar to work with the authoritative backend graph. The workspace loads a 16-component, 19-dependency smart-city demonstration network marked as DEMO DATA. Users can add, edit, delete, and inspect components; create and remove directional dependencies; search and filter the graph; select nodes or edges; zoom, fit, and reset the Cytoscape layout; and refresh from the API.
+
+The backend uses the existing Day 2 `NetworkDefinition` as its single graph representation. CRUD changes are validated using the same duplicate-ID, missing-reference, self-dependency, and dependency-strength rules used by the simulation engine. Storage is process-local for Day 3 because Day 1 did not establish a database repository; changes survive frontend reloads while the API process remains running. A durable SQLAlchemy repository is a Day 4 hardening item.
 
 ## Day 2 simulation model
 
@@ -14,11 +20,18 @@ The infrastructure graph is directed using `provider → dependent` edges. Each 
 
 Impact metrics are calculated from final statuses: impacted nodes are degraded plus failed nodes; weighted impact uses healthy `0`, degraded `0.5`, and failed `1.0`; resilience is `100 × (1 - weighted impact / total criticality)`, clamped to `0..100`. Propagation depth is the maximum directed dependency hop from an initial failure to any impacted node.
 
-## Day 2 API
+## API
 
 - `POST /api/v1/simulations/run` runs a request-local simulation.
 - `POST /api/v1/networks/validate` validates node and edge references and reports graph information.
 - `GET /api/v1/simulations/example-network` returns clearly labelled sample infrastructure data.
+- `GET /api/v1/network` retrieves the editable infrastructure graph.
+- `GET /api/v1/network/nodes/{node_id}` retrieves node details and connected dependencies.
+- `POST /api/v1/network/nodes` creates a component.
+- `PUT /api/v1/network/nodes/{node_id}` updates a component.
+- `DELETE /api/v1/network/nodes/{node_id}` removes a component and connected edges.
+- `POST /api/v1/network/edges` creates a directional dependency.
+- `DELETE /api/v1/network/edges/{source}/{target}` removes a dependency.
 
 ## Technology
 
@@ -80,4 +93,4 @@ pytest backend/tests -q
 
 ## Roadmap
 
-See [docs/development-roadmap.md](docs/development-roadmap.md). The next milestone adds the interactive infrastructure designer and graph visualization on top of the Day 2 engine.
+See [docs/development-roadmap.md](docs/development-roadmap.md). The next milestone adds durable persistence and recovery modelling.
